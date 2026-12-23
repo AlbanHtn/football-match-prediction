@@ -3,13 +3,13 @@
 [![CI](https://github.com/AlbanHtn/football-match-prediction/actions/workflows/ci.yml/badge.svg)](https://github.com/AlbanHtn/football-match-prediction/actions/workflows/ci.yml)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11+-3776AB.svg?logo=python&logoColor=white)](https://www.python.org/downloads/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Tests](https://img.shields.io/badge/tests-49%20passing-brightgreen.svg)](#running-tests)
+[![Tests](https://img.shields.io/badge/tests-49%20passing-brightgreen.svg)](#lancer-les-tests)
 
 **Les données sportives pré-match (classement Elo, forme récente, statistiques de match) permettent-elles de prédire les résultats de football aussi bien que les cotes des bookmakers — sans utiliser ces cotes ?**
 
-Pipeline end-to-end sur **52 580 matchs des 5 grands championnats européens (2006–2025)** : réconciliation des données, feature engineering temporel, et protocole d'évaluation strict anti-fuite (`TimeSeriesSplit`, 5 folds) comparant Régression Logistique, Random Forest et XGBoost à la baseline du marché.
+Pipeline end-to-end sur **32 145 matchs des 5 grands championnats européens (2006–2025)**, dont 26 785 de test : réconciliation des données, feature engineering temporel, et protocole d'évaluation strict anti-fuite (`TimeSeriesSplit`, 5 folds) comparant Régression Logistique, Random Forest et XGBoost à la baseline du marché.
 
-> **Résultat clé :** le modèle XGBoost aveugle (sans les cotes) atteint **51,9% d'accuracy**, captant **96,7% du signal prédictif du marché** (baseline à 53,63%) avec une calibration fine (**ECE = 1,7%**). Une simulation de value-betting sur ses prédictions donne un **ROI = −5,8%** — quasiment aligné sur la marge du bookmaker. Ce n'est pas une stratégie ratée ; c'est une preuve empirique de l'**hypothèse d'efficience de marché** sur les marchés de paris football, obtenue honnêtement plutôt que par surapprentissage ou fuite de données.
+> **Résultat clé :** sans les cotes, la régression logistique et la forêt aléatoire trouvent **52,5%** des résultats, contre **53,6%** pour le favori des bookmakers et **45,0%** en annonçant toujours la victoire à domicile. Elles font donc 86% du chemin entre ce plancher et le marché, XGBoost 79%. Aucun des trois modèles ne trouve de paris rentables : la simulation perd 5,8% à 7,1% des mises. C'est compatible avec un marché efficient, sans le prouver.
 
 ---
 
@@ -17,24 +17,25 @@ Pipeline end-to-end sur **52 580 matchs des 5 grands championnats européens (20
 
 | Modèle | Accuracy — avec cotes | Accuracy — aveugle (sans cotes) |
 |-------|----------------------|------------------------------|
+| Toujours la victoire à domicile | — | 45,04% |
 | Baseline marché *(parier sur le favori)* | — | **53,63%** |
 | Régression Logistique | 53,39% | 52,45% |
 | Random Forest | 53,41% | 52,47% |
-| **XGBoost** | 52,54% | **51,86%** |
+| XGBoost | 52,54% | 51,86% |
 
-*Moyenne sur 5 folds chronologiques `TimeSeriesSplit` couvrant 2013–2025. Les modèles "aveugles" utilisent uniquement des variables sportives (Elo, forme, statistiques de match) — aucune cote de bookmaker.*
+*Moyenne sur 5 folds chronologiques `TimeSeriesSplit` (tests de janvier 2010 à février 2025). Les modèles "aveugles" utilisent uniquement des variables sportives (Elo, forme, statistiques de match) — aucune cote de bookmaker.*
 
-**Diagnostics — XGBoost aveugle :**
+**Diagnostics — XGBoost aveugle** (le moins précis des trois, mais celui dont la calibration et les paris sont illustrés plus bas) **:**
 
 | Métrique | Valeur | Interprétation |
 |--------|-------|-----------------|
-| Accuracy | 51,86% | 96,7% de l'accuracy de la baseline marché (51,86 / 53,63) |
-| Log Loss | 0,993 | — |
+| Accuracy | 51,86% | 1,8 point sous le favori des bookmakers, 6,8 points au-dessus de « toujours domicile » |
+| Log Loss | 0,993 | Régression logistique : 0,984. Forêt aléatoire : 0,987 |
 | Brier Score (Domicile) | 0,218 | — |
-| Expected Calibration Error (ECE) | 1,7% | Les probabilités prédites correspondent finement aux fréquences observées |
-| ROI à seuil de value 0% | **−5,79%** | Aligné sur la marge bookmaker (~5–6%) → pas d'edge exploitable |
+| Expected Calibration Error (ECE) | 1,7% | Écart moyen sur 10 tranches, pour la victoire à domicile seulement. Le modèle est trop sûr de lui aux extrêmes |
+| ROI à seuil de value 0% | **−5,79%** | Pas de pari rentable. La marge moyenne des cotes est de 5,1%, et miser sur chaque favori perd 3,0% |
 
-**Pourquoi un ROI négatif est le bon résultat, pas un échec :** un modèle qui "bat" durablement le marché sur un jeu de données public couvrant une décennie, sans biais de prescience, serait extraordinaire — et suspect. Les cotes fixées par des bookmakers professionnels intègrent déjà quasiment toute l'information publique disponible. Reproduire 96,7% de ce signal à partir de variables purement sportives (sans information de marché) est un résultat solide ; perdre de l'argent à un rythme qui reflète précisément la marge du bookmaker, plutôt qu'une anomalie inexpliquée, est le résultat honnête et attendu d'un marché sans inefficience évidente. Il est présenté ici comme une validation de méthodologie, pas comme une stratégie de trading.
+**Lire le ROI négatif :** un modèle qui battrait durablement le marché avec des données publiques serait suspect. Ici, il perd plus que la stratégie qui mise sur chaque favori, et plus il croit trouver une bonne affaire, plus il perd (−8,7% au seuil de 20%) : quand il s'écarte des cotes, ce sont en général les cotes qui ont raison. Cela ne démontre pas l'efficience du marché, car un meilleur modèle pourrait exister. C'est une validation de méthode, pas une stratégie de paris.
 
 ---
 
@@ -71,7 +72,7 @@ Pipeline end-to-end sur **52 580 matchs des 5 grands championnats européens (20
 </tr>
 </table>
 
-*Le modèle est bien calibré (les probabilités annoncées reflètent les fréquences observées), confond surtout les nuls avec le favori (comportement attendu — les nuls sont structurellement difficiles à prédire), s'appuie principalement sur l'écart de classement Elo, et son ROI se dégrade quand on sélectionne des paris plus "exotiques" (value élevée) — cohérent avec un marché efficient.*
+*Au centre, les probabilités annoncées suivent les fréquences observées ; aux extrêmes, le modèle exagère. Il ne reconnaît que 6% des nuls (1% pour les deux autres modèles), s'appuie surtout sur l'écart de classement Elo, et son ROI baisse quand on ne garde que les paris qu'il juge les meilleurs.*
 
 ---
 
@@ -81,7 +82,7 @@ Les marchés de paris agrègent des flux d'information considérables — actual
 
 **Pourquoi ce test est difficile et honnête :**
 - Le football est un sport à faible score et forte variance — une seule phase arrêtée change le résultat
-- Les matchs nuls sont structurellement difficiles à prédire (~26% des matchs, faible corrélation avec le signal pré-match — voir le recall par classe ci-dessous)
+- Les matchs nuls sont structurellement difficiles à prédire (~26% des matchs, faible corrélation avec le signal pré-match) : XGBoost n'en retrouve que 6%
 - Les cotes des bookmakers encodent déjà quasiment toute l'information publique ; les battre durablement impliquerait soit du surapprentissage, soit une fuite de données, soit un edge réel (rare)
 - Toute variable de forme récente ou de classement Elo calculée sans précaution introduit un biais d'anticipation (look-ahead bias) et produit une accuracy artificiellement gonflée — l'inverse de ce qui a été obtenu ici
 
@@ -91,8 +92,8 @@ Les marchés de paris agrègent des flux d'information considérables — actual
 
 ### Protocole anti-fuite — Trois mécanismes indépendants
 
-1. **Classement Elo** — fusionné via `pd.merge_asof(direction='backward')` : seuls les snapshots Elo datés *avant* chaque match sont éligibles.
-2. **Forme récente / statistiques de match** — toutes les fenêtres glissantes (`k=5`) utilisent `.shift(1)` : le résultat du match courant ne fuite jamais dans ses propres variables.
+1. **Classement Elo** — fusionné via `pd.merge_asof(direction='backward')` : seul le dernier classement connu le jour du match est utilisé, jamais un classement postérieur.
+2. **Forme récente / statistiques de match** — toutes les fenêtres glissantes (`k=5`) utilisent `.shift(1)` : le résultat du match courant ne fuite jamais dans ses propres variables. Les points pris sur 3 et 5 matchs sont fournis par le jeu de données ; recalculés sur 3 matchs, ils excluent bien le match courant.
 3. **Validation croisée** — `TimeSeriesSplit(n_splits=5)` : les folds d'entraînement précèdent toujours chronologiquement leur fold de validation. Pas de mélange, pas de k-fold aléatoire.
 
 ### Deux variantes de modèle par algorithme
@@ -102,7 +103,7 @@ Les marchés de paris agrègent des flux d'information considérables — actual
 
 ### Réconciliation des données
 
-Les noms de clubs entre la source des résultats de matchs et la source des classements Elo ne correspondent pas exactement (accents, abréviations, traductions). Une passe de **fuzzy matching** (`rapidfuzz`) contre une table de correspondance curée (`club_mapping_clean.csv`) a porté la complétude des variables Elo de **59,5% à 90,6%** sur le sous-ensemble Big 5.
+Les noms de clubs entre la source des résultats de matchs et la source des classements Elo ne correspondent pas exactement (accents, abréviations, traductions). Une passe de **fuzzy matching** (`rapidfuzz`) contre une table de correspondance curée (`club_mapping_clean.csv`) a porté la complétude des variables Elo de **59,5% à 90,6%** sur l'ensemble des 30 championnats fusionnés. Sur les cinq grands, il ne manque que 2 matchs sur 43 149.
 
 ---
 
@@ -120,8 +121,8 @@ src/football_prediction/          # Package Python installable (src layout, PEP 
 │   └── merging.py                 # Jointure Elo via merge_asof(direction='backward')
 │
 ├── features/
-│   ├── elo_features.py            # EloDiff, EloTotal, HomeEloAdvantage
-│   ├── form_features.py           # Taux de victoire glissants (fenêtres 3 & 5 matchs) + momentum
+│   ├── elo_features.py            # EloDiff, EloTotal, EloAdvantage
+│   ├── form_features.py           # Statistiques glissantes (5 matchs) + momentum de forme
 │   └── odds_features.py           # Probabilités implicites, marge bookmaker
 │
 ├── models/
@@ -150,7 +151,7 @@ src/football_prediction/          # Package Python installable (src layout, PEP 
                        │
     Réconciliation des clubs par fuzzy matching (rapidfuzz)
     merge_asof(direction='backward') — pas d'anticipation
-    Complétude des variables Elo : 59,5% → 90,6%
+    Complétude des variables Elo : 59,5% → 90,6% (30 championnats)
                        │
         ┌──────────────▼──────────────┐
         │      Feature Engineering    │
@@ -160,7 +161,7 @@ src/football_prediction/          # Package Python installable (src layout, PEP 
         └──────────────┬──────────────┘
                        │
         Filtre : Big 5 championnats, 2006–2025
-        → 52 580 matchs
+        et matchs aux variables complètes → 32 145 matchs
                        │
         TimeSeriesSplit (5 folds, chronologique)
                        │
@@ -180,9 +181,11 @@ src/football_prediction/          # Package Python installable (src layout, PEP 
 | [Football-Data.co.uk](https://www.football-data.co.uk) | `Matches.csv` | 228 377 lignes | Résultats & statistiques de matchs, plusieurs championnats européens |
 | [ClubElo.com](http://clubelo.com) | `EloRatings.csv` | 242 591 snapshots | Classement Elo bimensuel par club |
 
-**Jeu de données de modélisation** (après filtre Big-5, post-2006, filtrage qualité) : **52 580 matchs** — Premier League · Ligue 1 · Bundesliga · Serie A · La Liga.
+**Jeu de données de modélisation** : 34 454 matchs des cinq grands championnats depuis 2006 (Premier League · Ligue 1 · Bundesliga · Serie A · La Liga), dont **32 145** ont des cotes et des moyennes sur 5 matchs complètes.
 
-Les fichiers de données ne sont pas versionnés (trop volumineux pour git). Voir [Installation](#installation) pour la mise en place.
+Le rapport académique cite deux chiffres à lire autrement : 52 580 matchs est la taille d'un fichier intermédiaire de 11 divisions, que les modèles n'utilisent pas ; 96,7% est le rapport entre l'accuracy de XGBoost et celle du marché, sans tenir compte des 45,0% obtenus sans modèle.
+
+Les deux fichiers viennent du jeu de données *Club Football Match Data (2000 - 2025)*, qui assemble ces deux sources (description d'origine : [README_DB_Elo_Match.md](README_DB_Elo_Match.md)). Ils sont versionnés dans ce dépôt, avec les fichiers intermédiaires : environ 190 Mo.
 
 ---
 
@@ -216,7 +219,8 @@ Les fichiers de données ne sont pas versionnés (trop volumineux pour git). Voi
 │   ├── Modélisation_RF_V2.ipynb        # Random Forest — V1/V2 + SHAP
 │   ├── Modélisation_RL_V2.ipynb        # Régression Logistique — V1/V2 + SHAP
 │   └── Modélisation_XGB.ipynb          # XGBoost — V1/V2, calibration, simulation ROI
-├── Donnees/                     # Tables de référence (correspondances clubs, codes division)
+├── Donnees/                     # Données brutes et tables de référence (clubs, divisions)
+├── Datasets_FV_zip/             # Fichiers intermédiaires, compressés
 ├── reports/                     # Rapport de projet académique (PDF) + figures/ (visualisations du README)
 ├── .github/workflows/ci.yml    # CI : pytest + ruff + mypy sur Python 3.11 & 3.12
 ├── pyproject.toml               # Métadonnées du projet + dépendances
@@ -237,11 +241,9 @@ source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -e ".[dev]"
 ```
 
-**Mise en place des données** — placer les fichiers bruts dans `Donnees/` :
-- `Matches.csv` depuis [football-data.co.uk/data.php](https://www.football-data.co.uk/data.php)
-- `EloRatings.csv` depuis [clubelo.com/ELO](http://clubelo.com/ELO)
+**Données** — `Matches.csv` et `EloRatings.csv` sont déjà dans `Donnees/`. Pour relancer les notebooks de modélisation, décompresser `Datasets_FV_zip/Matches_with_Elo.zip` dans `Donnees/`.
 
-Puis exécuter le notebook de préparation des données : `Programmes/P5A_Prepa_donnees_V2.ipynb`
+Le notebook de préparation, `Programmes/P5A_Prepa_donnees_V2.ipynb`, contient des chemins absolus à adapter.
 
 ---
 
@@ -253,25 +255,35 @@ Puis exécuter le notebook de préparation des données : `Programmes/P5A_Prepa_
 python -m football_prediction.pipeline --model xgb --min-year 2006
 ```
 
+Cette commande entraîne la variante **avec cotes**, sur moins de variables que les notebooks, et la teste sur les 20% de matchs les plus récents (53,6%). Les tableaux ci-dessus viennent des notebooks, pas de cette commande.
+
 ### API Python
 
 ```python
 from pathlib import Path
-from football_prediction.data import load_matches, load_elo, merge_matches_with_elo
-from football_prediction.features import add_elo_features, add_form_rolling_stats
+
+from football_prediction.data import (
+    filter_big5, filter_post_year, load_elo, load_matches, merge_matches_with_elo
+)
+from football_prediction.features import add_elo_features
+from football_prediction.features.form_features import add_form_momentum
 from football_prediction.models import XGBoostPredictor
 
 matches = load_matches(Path("Donnees/Matches.csv"))
+matches = filter_post_year(filter_big5(matches), min_year=2006)
 elo = load_elo(Path("Donnees/EloRatings.csv"))
-df = merge_matches_with_elo(matches, elo)
+df = merge_matches_with_elo(matches, elo)  # trié par date
 
 df = add_elo_features(df)
-df = add_form_rolling_stats(df)
+df = add_form_momentum(df)
 
-FEATURES = ["EloDiff", "EloTotal", "HomeForm3", "AwayForm3", "HomeMomentum", "AwayMomentum"]
+FEATURES = ["EloDiff", "EloTotal", "Form3Home", "Form3Away", "FormMomentumHome", "FormMomentumAway"]
+split = int(len(df) * 0.8)
+train, test = df.iloc[:split], df.iloc[split:]
+
 model = XGBoostPredictor(feature_columns=FEATURES)
-model.fit(df)
-predictions = model.predict(df)  # "H" / "D" / "A"
+model.fit(train)
+predictions = model.predict(test)  # "H" / "D" / "A"
 
 model.save(Path("models/xgb_blind_v1.joblib"))
 ```
